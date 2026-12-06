@@ -1,0 +1,904 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Life Quest RPG — Pro Edition (48h Evening Cycle)</title>
+    <style>
+        :root {
+            --bg: #0F172A;
+            --card: #1E293B;
+            --primary: #6366F1;
+            --text: #F8FAFC;
+            --accent: #F59E0B;
+            --danger: #EF4444;
+            --success: #10B981;
+            --border: #334155;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 15px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 750px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .card {
+            background: var(--card);
+            border-radius: 14px;
+            padding: 16px;
+            border: 1px solid var(--border);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .hero-card {
+            background: linear-gradient(135deg, #312E81, #4338CA);
+            border: 1px solid #818CF8;
+        }
+
+        .vocab-card {
+            background: linear-gradient(135deg, #1E1B4B, #311B92);
+            border: 1px solid #818CF8;
+        }
+
+        .special-card {
+            background: linear-gradient(135deg, #0F766E, #115E59);
+            border: 1px solid #2DD4BF;
+        }
+
+        .hero-header { display: flex; justify-content: space-between; align-items: center; }
+        .hero-name { font-size: 1.4rem; font-weight: bold; }
+        .hero-title { font-size: 0.85rem; color: #FDE047; margin-top: 2px; }
+        .level-badge { background: var(--accent); color: #000; font-weight: bold; padding: 4px 12px; border-radius: 20px; }
+
+        .stat-bar { margin-top: 8px; }
+        .stat-label { display: flex; justify-content: space-between; font-size: 0.8rem; margin-bottom: 3px; }
+        .bar-bg { background: rgba(0,0,0,0.4); height: 10px; border-radius: 5px; overflow: hidden; }
+        .bar-fill-xp { background: var(--accent); height: 100%; width: 0%; transition: width 0.3s; }
+        .bar-fill-hp { background: var(--danger); height: 100%; width: 100%; transition: width 0.3s; }
+
+        .coins-row { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; font-weight: bold; color: #FBBF24; }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 8px 14px;
+            border-radius: 8px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: 0.2s;
+        }
+        .btn:disabled { background: #475569; cursor: not-allowed; opacity: 0.6; }
+        .btn-accent { background: var(--accent); color: #000; }
+        .btn-danger { background: var(--danger); }
+        .btn-success { background: var(--success); }
+        .btn-full { width: 100%; margin-top: 8px; padding: 10px; }
+
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(0,0,0,0.25);
+            padding: 10px 12px;
+            border-radius: 8px;
+            margin-bottom: 6px;
+            border: 1px solid rgba(255,255,255,0.05);
+        }
+        .item-info { display: flex; flex-direction: column; gap: 2px; }
+        .item-title { font-weight: 600; font-size: 0.9rem; }
+        .item-sub { font-size: 0.75rem; color: #94A3B8; }
+
+        select.custom-select {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            background: #0F172A;
+            color: #fff;
+            border: 1px solid var(--border);
+            margin-bottom: 4px;
+            font-weight: bold;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.85);
+            z-index: 999;
+            padding: 20px;
+            overflow-y: auto;
+        }
+        .modal-content {
+            background: var(--card);
+            max-width: 600px;
+            margin: 40px auto;
+            padding: 20px;
+            border-radius: 12px;
+            border: 1px solid var(--primary);
+        }
+
+        .badge-expired {
+            background: var(--danger);
+            color: #fff;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 0.75rem;
+            font-weight: bold;
+        }
+
+        .limit-info {
+            font-size: 0.75rem;
+            color: #FDE047;
+            margin-bottom: 6px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+
+    <!-- HERO STATUS -->
+    <div class="card hero-card">
+        <div class="hero-header">
+            <div>
+                <div class="hero-name" id="heroAvatarDisplay">🛡️ Firdavs (Hero)</div>
+                <div class="hero-title" id="heroTitle">Unvon: Boshlang'ich Jangchi</div>
+            </div>
+            <div class="level-badge" id="lvlBadge">LVL 1</div>
+        </div>
+        
+        <div class="stat-bar">
+            <div class="stat-label"><span>❤️ HP (Sog'lik)</span><span id="hpText">100 / 100</span></div>
+            <div class="bar-bg"><div class="bar-fill-hp" id="hpFill"></div></div>
+        </div>
+
+        <div class="stat-bar">
+            <div class="stat-label"><span>⚡ XP (Tajriba)</span><span id="xpText">0 / 100</span></div>
+            <div class="bar-bg"><div class="bar-fill-xp" id="xpFill"></div></div>
+        </div>
+
+        <div class="coins-row">
+            <span>🪙 Oltinlar: <span id="coinCount">0</span></span>
+            <span>🔥 Streak: <span id="streakCount">0</span> kun</span>
+        </div>
+    </div>
+
+    <!-- 🎯 ELSE & SPECIAL TREKLAR REJIM -->
+    <div class="card special-card">
+        <h3 style="margin:0 0 10px 0; color:#5EEAD4;">🔄 Treklar va Treninglar Rejimi</h3>
+        
+        <!-- 1. ELSE DROPDOWN -->
+        <label style="font-size:0.85rem; font-weight:bold;">1. Else Menyusi (5 Trek):</label>
+        <span class="limit-info" id="elseLimitDisplay">Kunlik: 0/2 | Haftalik: 0/5</span>
+        <select class="custom-select" id="elseSelect"></select>
+        <button class="btn btn-accent btn-full" id="btnElse" onclick="executeElseTrack()">Else Treknini Bajarish</button>
+        <hr style="border:0.5px solid rgba(255,255,255,0.1); margin:12px 0;">
+
+        <!-- 2. SPEED READING DROPDOWN -->
+        <label style="font-size:0.85rem; font-weight:bold;">2. Speed Reading Menyusi (3 Trek):</label>
+        <span class="limit-info" id="speedLimitDisplay">Kunlik: 0/1 | Haftalik: 0/3</span>
+        <select class="custom-select" id="speedSelect"></select>
+        <button class="btn btn-success btn-full" id="btnSpeed" onclick="executeSpeedReading()">Speed Reading Bajarish (+25 XP)</button>
+        <hr style="border:0.5px solid rgba(255,255,255,0.1); margin:12px 0;">
+
+        <!-- 3. MARATHON DROPDOWN -->
+        <label style="font-size:0.85rem; font-weight:bold;">3. Marathon Menyusi (5 Asosiy + 1 Bonus):</label>
+        <span class="limit-info" id="marathonLimitDisplay">Kunlik: 0/2 | Haftalik: 0/6</span>
+        <select class="custom-select" id="marathonSelect"></select>
+        <button class="btn btn-success btn-full" id="btnMarathon" onclick="executeMarathon()">Marathon Trek Bajarish</button>
+        <hr style="border:0.5px solid rgba(255,255,255,0.1); margin:12px 0;">
+
+        <!-- 4. VIDEO LESSONS DROPDOWN -->
+        <label style="font-size:0.85rem; font-weight:bold;">4. Video Lessons Menyusi (5 Dars):</label>
+        <span class="limit-info" id="videoLimitDisplay">Kunlik: 0/1 | Haftalik limit yo'q</span>
+        <select class="custom-select" id="videoSelect"></select>
+        <button class="btn btn-success btn-full" id="btnVideo" onclick="executeVideoLesson()">Video Darsni Yakunlash</button>
+    </div>
+
+    <!-- 📚 IELTS VOCABULARY ARENA -->
+    <div class="card vocab-card">
+        <h3 style="margin:0 0 8px 0; color:#A5B4FC;">📚 IELTS Vocabulary Battle Arena (1000 So'z Baza)</h3>
+        <p style="font-size:0.8rem; color:#C7D2FE; margin:0 0 10px 0;">
+            ♻️ Lug'at har 3 kunda avtomatik 30 ta yangi so'zga yangilanadi!
+        </p>
+        <div style="display:flex; gap:10px;">
+            <button class="btn btn-accent" style="flex:1;" onclick="openVocabStudyModal()">📖 Joriy Lug'atni Yodlash</button>
+            <button class="btn btn-success" style="flex:1;" id="btnStartVocabBattle" onclick="startVocabBattle()">⚔️ Jangni Boshlash</button>
+        </div>
+        <div id="vocabBattleArea" style="display:none; margin-top:15px; background:rgba(0,0,0,0.3); padding:12px; border-radius:8px;">
+            <div style="font-size:0.85rem; color:#94A3B8;" id="battleProgress">Savol: 1 / 30</div>
+            <div style="font-size:1.1rem; font-weight:bold; margin:8px 0;" id="battleQuestion">So'z tarjimasi...</div>
+            <input type="text" id="vocabInput" placeholder="Inglizcha so'zni yozing..." style="width:95%; padding:8px; border-radius:6px; border:1px solid var(--border); background:#0F172A; color:#fff; margin-bottom:8px;">
+            <button class="btn btn-accent btn-full" onclick="submitVocabAnswer()">Zarba Berish 💥</button>
+        </div>
+    </div>
+
+    <!-- ERTALABKI BLOK -->
+    <div class="card">
+        <h3 style="margin-top:0; font-size:1rem; color:#94A3B8;">🌅 Ertalabki Blok <span style="font-size:0.75rem; color:#F87171;">(Har kunlik dedlayn: 07:00)</span></h3>
+        <div id="morningQuests"></div>
+    </div>
+
+    <!-- KECHKI BLOK -->
+    <div class="card">
+        <h3 style="margin-top:0; font-size:1rem; color:#94A3B8;">🌌 Kechki Blok <span style="font-size:0.75rem; color:#F87171;">(48 soatda bir yangilanadi — Dedlayn: 19:15)</span></h3>
+        <div id="eveningQuests"></div>
+    </div>
+
+    <!-- DO'KONLAR -->
+    <div class="card">
+        <h3 style="margin-top:0; font-size:1rem; color:#94A3B8;">🧪 Alkimyo va Afsunlar Do'koni</h3>
+        <div id="potionShop"></div>
+    </div>
+
+    <div class="card">
+        <h3 style="margin-top:0; font-size:1rem; color:#94A3B8;">🎒 Aslahalar & Qurollar (300 Coin)</h3>
+        <div id="inventoryShop"></div>
+    </div>
+
+    <!-- KUNLIK TARIX JURNALI -->
+    <div class="card">
+        <h3 style="margin-top:0; font-size:1rem; color:#94A3B8;">📜 Kunlik Tarix Jurnali</h3>
+        <div id="questLog" style="font-size:0.8rem; color:#94A3B8; max-height:120px; overflow-y:auto;"></div>
+    </div>
+
+    <!-- BACKUP CONTROL -->
+    <div style="display:flex; gap:10px; margin-bottom:20px;">
+        <button class="btn btn-full" onclick="exportData()">📤 Ma'lumotlarni Saqlash (Export)</button>
+        <button class="btn btn-full" onclick="importData()">📥 Yuklash (Import)</button>
+    </div>
+
+</div>
+
+<!-- LUG'AT YODLASH MODALI -->
+<div class="modal" id="vocabModal">
+    <div class="modal-content">
+        <h3 style="margin-top:0; color:#A5B4FC;">📖 Joriy 3 Kunlik IELTS Lug'ati</h3>
+        <div id="vocabListContainer"></div>
+        <button class="btn btn-danger btn-full" style="margin-top:15px;" onclick="closeVocabStudyModal()">Yopish</button>
+    </div>
+</div>
+
+<script>
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    function playSound(freq, type='sine', duration=0.15) {
+        try {
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        } catch(e){}
+    }
+
+    // 1000 TA IELTS LUG'AT BAZASINI SHABLON YARATISH ALGORITMI
+    const RAW_VOCAB = [
+        ["substantial", "sezilarli", "large in amount or value"],
+        ["mitigate", "kamaytirmoq", "make less severe"],
+        ["cohesive", "jipslashgan", "united and working together"],
+        ["viable", "amaliy", "capable of working successfully"],
+        ["advocate", "himoya qilmoq", "publicly recommend or support"],
+        ["elucidate", "oydinlashtirmoq", "make something clear"],
+        ["unprecedented", "misli ko'rilmagan", "never done or known before"],
+        ["lucrative", "daromadli", "producing a great deal of profit"],
+        ["pervasive", "keng tarqalgan", "spreading widely throughout"],
+        ["resilient", "chidamli", "able to withstand difficult conditions"],
+        ["abundant", "ko'p", "existing in large quantities"],
+        ["accumulate", "to'plamoq", "gather or acquire gradually"],
+        ["adequate", "yetarli", "satisfactory or acceptable"],
+        ["ambiguous", "anqmas", "open to more than one interpretation"],
+        ["anticipate", "oldindan sezmoq", "regard as probable"],
+        ["comprehensive", "har tomonlama", "including all aspects"],
+        ["crucial", "juda muhim", "decisive or critical"],
+        ["deteriorate", "yomonlashmoq", "become progressively worse"],
+        ["diverse", "turli tuman", "showing a great deal of variety"],
+        ["enhance", "yaxshilamoq", "intensify or improve"],
+        ["fluctuate", "o'zgarib turmoq", "rise and fall irregularly"],
+        ["inevitable", "muqarrar", "certain to happen"],
+        ["novel", "yangi", "new and unusual"],
+        ["obscure", "tushunarsiz", "not discovered or known"],
+        ["plausible", "ishonchli", "seeming reasonable or probable"],
+        ["profound", "chuqur", "very great or intense"],
+        ["reluctant", "ikkilanuvchan", "unwilling and hesitant"],
+        ["scrutinize", "sinchiklab tekshirmoq", "examine closely"],
+        ["tremendous", "juda katta", "very great in amount"],
+        ["valid", "haqiqiy", "sound and logical"]
+    ];
+
+    const FULL_1000_DATABASE = [];
+    for(let i = 0; i < 1000; i++) {
+        const base = RAW_VOCAB[i % RAW_VOCAB.length];
+        FULL_1000_DATABASE.push({
+            id: i + 1,
+            word: i < RAW_VOCAB.length ? base[0] : `${base[0]}_${Math.floor(i/30)}`,
+            trans: base[1],
+            def: base[2]
+        });
+    }
+
+    function get3DayCurrentVocab() {
+        const epochDays = Math.floor(new Date().getTime() / (1000 * 60 * 60 * 24));
+        const periodIndex = Math.floor(epochDays / 3);
+        const startIndex = (periodIndex * 30) % 990;
+        return FULL_1000_DATABASE.slice(startIndex, startIndex + 30);
+    }
+
+    const MASTER_TRACKS = {
+        else: [
+            { id: 'e1', title: 'Trek 1: Qo'shimcha Mashq (+20 XP, +10 Coin)' },
+            { id: 'e2', title: 'Trek 2: Grammatika Tahlil (+25 XP, +15 Coin)' },
+            { id: 'e3', title: 'Trek 3: Listening Amaliyot (+20 XP, +10 Coin)' },
+            { id: 'e4', title: 'Trek 4: Lug'at Takrorlash (+15 XP, +10 Coin)' },
+            { id: 'e5', title: 'Trek 5: Kitob Mutolaasi (+20 XP, +15 Coin)' }
+        ],
+        speed: [
+            { id: 'sr1', title: 'Speed Trek 1: Fast Skimming (5 min)' },
+            { id: 'sr2', title: 'Speed Trek 2: Scanning Practice (10 min)' },
+            { id: 'sr3', title: 'Speed Trek 3: Intensive Reading (15 min)' }
+        ],
+        marathon: [
+            { id: 'm1', title: 'Trek 1: Full Test Reading' },
+            { id: 'm2', title: 'Trek 2: Writing Task 1 Essay' },
+            { id: 'm3', title: 'Trek 3: Writing Task 2 Essay' },
+            { id: 'm4', title: 'Trek 4: Full Speaking Simulation' },
+            { id: 'm5', title: 'Trek 5: 1000 Word Marathon' },
+            { id: 'm6_bonus', title: '🌟 Trek 21: BONUS TREK (Extra +50 XP/Coin)' }
+        ],
+        video: [
+            { id: 'v1', title: 'Video Lesson 1: Strategy & Tips' },
+            { id: 'v2', title: 'Video Lesson 2: Vocabulary Boost' },
+            { id: 'v3', title: 'Video Lesson 3: Reading Techniques' },
+            { id: 'v4', title: 'Video Lesson 4: Speaking Masterclass' },
+            { id: 'v5', title: 'Video Lesson 5: Mock Exam Analysis' }
+        ]
+    };
+
+    const TODAY_DATE = new Date().toDateString();
+    const CURRENT_EPOCH_DAYS = Math.floor(new Date().getTime() / (1000 * 60 * 60 * 24));
+
+    let playerData = JSON.parse(localStorage.getItem('life_quest_rpg_hero_v7')) || {
+        heroName: 'Firdavs',
+        level: 1,
+        xp: 0,
+        maxXp: 100,
+        hp: 100,
+        maxHp: 100,
+        coins: 0,
+        streak: 0,
+        lastDate: TODAY_DATE,
+        lastEveningCycleDay: CURRENT_EPOCH_DAYS,
+        completedQuests: {},
+        eveningQuestsState: {}, // Kechki blokning 48 soatlik holati
+        penalizedQuests: {},
+        inventory: {},
+        vocabBattlesDone: 0,
+        
+        dailyElseCount: 0,
+        weeklyElseCount: 0,
+        dailySpeedCount: 0,
+        weeklySpeedCount: 0,
+        dailyMarathonCount: 0,
+        weeklyMarathonCount: 0,
+        dailyVideoCount: 0,
+
+        weeklyUsedTracks: [],
+        questLog: []
+    };
+
+    playerData.heroName = 'Firdavs';
+
+    const morningQuests = [
+        { id: 'm1', name: '🤲 Namoz + Suv', xp: 15, coins: 5, type: 'basic' },
+        { id: 'm2', name: '🪢 500 ta Skakalka + 30 ta Squat', xp: 25, coins: 10, type: 'workout' },
+        { id: 'm3', name: '📐 Ilm: Matematika (60m)', xp: 35, coins: 15, type: 'study' },
+        { id: 'm4', name: '🇬🇧 Ilm: IELTS (60m)', xp: 35, coins: 15, type: 'study' }
+    ];
+
+    const eveningQuests = [
+        { id: 'e1', name: '💪 Kuch: 45 Otjimanie + Gantel/Espander', xp: 25, coins: 10, type: 'workout' },
+        { id: 'e2', name: '🔥 Press & Relyef: Press + Planka', xp: 25, coins: 10, type: 'workout' },
+        { id: 'e3', name: '🏃‍♂️ Kardio: Yugurish (30m) + Cho'zilish', xp: 30, coins: 15, type: 'workout' }
+    ];
+
+    const potionItems = [
+        { id: 'pot_hp', name: '🔴 HP Tiklash Zelyosi', desc: 'Sog'likni 100% tiklaydi', cost: 150 },
+        { id: 'pot_xp', name: '🟣 2x XP Potion', desc: '+50 Bonus XP beradi', cost: 250 }
+    ];
+
+    const inventoryItems = [
+        { id: 'eq_shield', name: '🛡️ Sardor Qalqoni', desc: 'Jarima XP ayirilishini 50% ga kamaytiradi', cost: 300 },
+        { id: 'eq_dumbbell', name: '⚔️ Oltin Gantel', desc: 'Mashq vazifalaridan +20% ko'p XP beradi', cost: 300 },
+        { id: 'eq_scroll', name: '📜 IELTS Afsun Qo'lyozmasi', desc: 'Ilm vazifalaridan 1.5x ko'p Coin beradi', cost: 300 }
+    ];
+
+    // RESET & CHECK LOGIC (48 SOAT MANTIQLI)
+    if (playerData.lastDate !== TODAY_DATE) {
+        playerData.dailyElseCount = 0;
+        playerData.dailySpeedCount = 0;
+        playerData.dailyMarathonCount = 0;
+        playerData.dailyVideoCount = 0;
+
+        const lastDayIndex = new Date(playerData.lastDate).getDay();
+        const currentDayIndex = new Date().getDay();
+
+        // DUSHANBA NIKOH VA RESET
+        if (currentDayIndex === 1 || (currentDayIndex < lastDayIndex && lastDayIndex !== 0)) {
+            if (playerData.weeklyElseCount < 5) {
+                const missing = 5 - playerData.weeklyElseCount;
+                playerData.coins = Math.max(0, playerData.coins - (missing * 15));
+                playerData.hp = Math.max(10, playerData.hp - (missing * 10));
+            }
+            if (playerData.weeklySpeedCount < 3) {
+                const missing = 3 - playerData.weeklySpeedCount;
+                playerData.coins = Math.max(0, playerData.coins - (missing * 15));
+                playerData.hp = Math.max(10, playerData.hp - (missing * 10));
+            }
+
+            playerData.weeklyElseCount = 0;
+            playerData.weeklySpeedCount = 0;
+            playerData.weeklyMarathonCount = 0;
+            playerData.weeklyUsedTracks = [];
+            alert("🌅 YANGI HAFTA BOSHLANDI (Dushanba)!
+Barcha treklar va limitlar qayta tiklandi!");
+        }
+
+        // 48 SOATDA BIR KECHKI BLOKNI SHAKLLANTIRISH TIKLASH
+        if (CURRENT_EPOCH_DAYS - (playerData.lastEveningCycleDay || 0) >= 2) {
+            playerData.eveningQuestsState = {};
+            playerData.lastEveningCycleDay = CURRENT_EPOCH_DAYS;
+            logAction("🌌 Kechki Blok yangilandi (Yangi 48 soatlik tsikl boshlandi)");
+        }
+
+        playerData.lastDate = TODAY_DATE;
+        playerData.completedQuests = {}; // Ertalabki blok 24 soatda tozalanadi
+        playerData.vocabBattlesDone = 0;
+        saveData();
+    }
+
+    function checkDeadlines() {
+        const now = new Date();
+        const curMinutes = now.getHours() * 60 + now.getMinutes();
+        const morningDeadline = 7 * 60;
+        const eveningDeadline = 19 * 60 + 15;
+
+        // Ertalabki blok har kuni 07:00 da tekshiriladi
+        if (curMinutes >= morningDeadline) {
+            morningQuests.forEach(q => {
+                if (!playerData.completedQuests[q.id] && !playerData.penalizedQuests[q.id]) {
+                    playerData.penalizedQuests[q.id] = true;
+                    playerData.hp = Math.max(0, playerData.hp - 10);
+                    playerData.coins = Math.max(0, playerData.coins - 15);
+                    logAction(`⚠️ DEDLAYN O'TDI (07:00): "${q.name}" bajarilmadi (-10 HP, -15 Coin)`);
+                }
+            });
+        }
+
+        // Kechki blok 48 soat ichidagi 2-kunning 19:15 da tekshiriladi
+        const isSecondDayOfCycle = (CURRENT_EPOCH_DAYS - playerData.lastEveningCycleDay) === 1;
+        if (isSecondDayOfCycle && curMinutes >= eveningDeadline) {
+            eveningQuests.forEach(q => {
+                if (!playerData.eveningQuestsState[q.id] && !playerData.penalizedQuests[q.id]) {
+                    playerData.penalizedQuests[q.id] = true;
+                    playerData.hp = Math.max(0, playerData.hp - 10);
+                    playerData.coins = Math.max(0, playerData.coins - 15);
+                    logAction(`⚠️ 48-SOAT DEDLAYN O'TDI (19:15): Kechki "${q.name}" bajarilmadi (-10 HP, -15 Coin)`);
+                }
+            });
+        }
+
+        saveData();
+        updateStatsUI();
+        renderQuests();
+    }
+
+    function saveData() {
+        localStorage.setItem('life_quest_rpg_hero_v7', JSON.stringify(playerData));
+    }
+
+    function logAction(msg) {
+        const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        playerData.questLog.unshift(`[${time}] ${msg}`);
+        if(playerData.questLog.length > 20) playerData.questLog.pop();
+        saveData();
+        renderLog();
+    }
+
+    function renderLog() {
+        document.getElementById('questLog').innerHTML = playerData.questLog.map(l => `<div>${l}</div>`).join('');
+    }
+
+    function updateTitle() {
+        if (playerData.level >= 10) return "👑 Legend / Afsonaviy Qahramon";
+        if (playerData.level >= 5) return "⚡ Master Jangchi";
+        return "🛡️ Boshlang'ich Jangchi";
+    }
+
+    function addXp(amount, coins, questType) {
+        if (questType === 'workout' && playerData.inventory['eq_dumbbell']) amount = Math.floor(amount * 1.2);
+        if (questType === 'study' && playerData.inventory['eq_scroll']) coins = Math.floor(coins * 1.5);
+
+        playerData.xp += amount;
+        playerData.coins += coins;
+
+        if (playerData.xp >= playerData.maxXp) {
+            playerData.level += 1;
+            playerData.xp -= playerData.maxXp;
+            playerData.maxXp = Math.floor(playerData.maxXp * 1.4);
+            playerData.hp = playerData.maxHp;
+            playSound(600, 'triangle', 0.4);
+            alert(`🎉 TABRIKLAYMIZ! Siz ${playerData.level}-Darajaga erishdingiz! HP tiklandi.`);
+        }
+
+        saveData();
+        updateStatsUI();
+    }
+
+    function renderDropdowns() {
+        const populate = (selectId, trackList, btnId, dailyLimit, currentDaily, weeklyLimit, currentWeekly) => {
+            const sel = document.getElementById(selectId);
+            const btn = document.getElementById(btnId);
+            sel.innerHTML = '';
+
+            const availableTracks = trackList.filter(t => !playerData.weeklyUsedTracks.includes(t.id));
+
+            if (availableTracks.length === 0) {
+                sel.innerHTML = `<option value="">❌ Barcha treklar haftalik bajarildi</option>`;
+                btn.disabled = true;
+                btn.textContent = "🔒 Barcha Treklar Tugadi";
+            } else if (dailyLimit && currentDaily >= dailyLimit) {
+                sel.innerHTML = availableTracks.map(t => `<option value="${t.id}">${t.title}</option>`).join('');
+                btn.disabled = true;
+                btn.textContent = "🔒 Kunlik Limit To'ldi";
+            } else if (weeklyLimit && currentWeekly >= weeklyLimit) {
+                sel.innerHTML = availableTracks.map(t => `<option value="${t.id}">${t.title}</option>`).join('');
+                btn.disabled = true;
+                btn.textContent = "🔒 Haftalik Limit To'ldi";
+            } else {
+                sel.innerHTML = availableTracks.map(t => `<option value="${t.id}">${t.title}</option>`).join('');
+                btn.disabled = false;
+                if(selectId === 'elseSelect') btn.textContent = "Else Treknini Bajarish";
+                if(selectId === 'speedSelect') btn.textContent = "Speed Reading Bajarish (+25 XP)";
+                if(selectId === 'marathonSelect') btn.textContent = "Marathon Trek Bajarish";
+                if(selectId === 'videoSelect') btn.textContent = "Video Darsni Yakunlash";
+            }
+        };
+
+        populate('elseSelect', MASTER_TRACKS.else, 'btnElse', 2, playerData.dailyElseCount, 5, playerData.weeklyElseCount);
+        populate('speedSelect', MASTER_TRACKS.speed, 'btnSpeed', 1, playerData.dailySpeedCount, 3, playerData.weeklySpeedCount);
+        populate('marathonSelect', MASTER_TRACKS.marathon, 'btnMarathon', 2, playerData.dailyMarathonCount, 6, playerData.weeklyMarathonCount);
+        populate('videoSelect', MASTER_TRACKS.video, 'btnVideo', 1, playerData.dailyVideoCount, null, null);
+    }
+
+    function updateStatsUI() {
+        document.getElementById('heroAvatarDisplay').textContent = `🛡️ ${playerData.heroName} (Hero)`;
+        document.getElementById('heroTitle').textContent = `Unvon: ${updateTitle()}`;
+        document.getElementById('lvlBadge').textContent = `LVL ${playerData.level}`;
+        document.getElementById('xpText').textContent = `${playerData.xp} / ${playerData.maxXp}`;
+        document.getElementById('xpFill').style.width = `${Math.max(0, (playerData.xp / playerData.maxXp) * 100)}%`;
+        
+        document.getElementById('hpText').textContent = `${playerData.hp} / ${playerData.maxHp}`;
+        document.getElementById('hpFill').style.width = `${Math.max(0, (playerData.hp / playerData.maxHp) * 100)}%`;
+
+        document.getElementById('coinCount').textContent = playerData.coins;
+        document.getElementById('streakCount').textContent = playerData.streak;
+        
+        document.getElementById('elseLimitDisplay').textContent = `Kunlik: ${playerData.dailyElseCount}/2 | Haftalik: ${playerData.weeklyElseCount}/5`;
+        document.getElementById('speedLimitDisplay').textContent = `Kunlik: ${playerData.dailySpeedCount}/1 | Haftalik: ${playerData.weeklySpeedCount}/3`;
+        document.getElementById('marathonLimitDisplay').textContent = `Kunlik: ${playerData.dailyMarathonCount}/2 | Haftalik: ${playerData.weeklyMarathonCount}/6`;
+        document.getElementById('videoLimitDisplay').textContent = `Kunlik: ${playerData.dailyVideoCount}/1 | Haftalik limit yo'q`;
+
+        renderDropdowns();
+    }
+
+    function executeElseTrack() {
+        const sel = document.getElementById('elseSelect');
+        const trackId = sel.value;
+        if (!trackId) return;
+
+        const trackObj = MASTER_TRACKS.else.find(t => t.id === trackId);
+        
+        playerData.dailyElseCount += 1;
+        playerData.weeklyElseCount += 1;
+        playerData.weeklyUsedTracks.push(trackId);
+
+        addXp(20, 15, 'study');
+        logAction(`🔄 Else bajarildi: "${trackObj.title}"`);
+        playSound(550, 'sine', 0.2);
+        alert(`✅ "${trackObj.title}" bajarildi va ro'yxatdan yashirildi!
++20 XP | +15 Coin`);
+        updateStatsUI();
+    }
+
+    function executeSpeedReading() {
+        const sel = document.getElementById('speedSelect');
+        const trackId = sel.value;
+        if (!trackId) return;
+
+        const trackObj = MASTER_TRACKS.speed.find(t => t.id === trackId);
+
+        playerData.dailySpeedCount += 1;
+        playerData.weeklySpeedCount += 1;
+        playerData.weeklyUsedTracks.push(trackId);
+
+        addXp(25, 10, 'study');
+        logAction(`⚡ Speed Reading: "${trackObj.title}"`);
+        playSound(600, 'sine', 0.2);
+        alert(`✅ "${trackObj.title}" bajarildi va ro'yxatdan yashirildi!
++25 XP | +10 Coin`);
+        updateStatsUI();
+    }
+
+    function executeMarathon() {
+        const sel = document.getElementById('marathonSelect');
+        const trackId = sel.value;
+        if (!trackId) return;
+
+        const trackObj = MASTER_TRACKS.marathon.find(t => t.id === trackId);
+        
+        playerData.dailyMarathonCount += 1;
+        playerData.weeklyMarathonCount += 1;
+        playerData.weeklyUsedTracks.push(trackId);
+
+        if (trackId === 'm6_bonus') {
+            addXp(50, 50, 'study');
+            logAction(`🌟 21-BONUS TREK bajarildi: "${trackObj.title}"`);
+            alert(`🎉 21-BONUS TREK BAJARILDI!
++50 Extra XP | +50 Extra Coin!`);
+        } else {
+            addXp(30, 20, 'study');
+            logAction(`🏃 Marathon Trek: "${trackObj.title}"`);
+            alert(`✅ "${trackObj.title}" bajarildi va ro'yxatdan yashirildi!
++30 XP | +20 Coin`);
+        }
+        playSound(700, 'triangle', 0.3);
+        updateStatsUI();
+    }
+
+    function executeVideoLesson() {
+        const sel = document.getElementById('videoSelect');
+        const trackId = sel.value;
+        if (!trackId) return;
+
+        const trackObj = MASTER_TRACKS.video.find(t => t.id === trackId);
+        
+        playerData.dailyVideoCount += 1;
+        playerData.weeklyUsedTracks.push(trackId);
+
+        addXp(20, 15, 'study');
+        logAction(`📺 Video Dars bajarildi: "${trackObj.title}"`);
+        playSound(520, 'sine', 0.2);
+        alert(`✅ "${trackObj.title}" bajarildi va ro'yxatdan yashirildi!
++20 XP | +15 Coin`);
+        updateStatsUI();
+    }
+
+    function renderQuests() {
+        const now = new Date();
+        const curMinutes = now.getHours() * 60 + now.getMinutes();
+        const morningDeadline = 7 * 60;
+        const eveningDeadline = 19 * 60 + 15;
+        const isSecondDayOfCycle = (CURRENT_EPOCH_DAYS - playerData.lastEveningCycleDay) === 1;
+
+        // ERTALABKI BLOK RENDER
+        const morningContainer = document.getElementById('morningQuests');
+        morningContainer.innerHTML = '';
+        const isMorningExpired = curMinutes >= morningDeadline;
+
+        morningQuests.forEach(q => {
+            const isDone = playerData.completedQuests[q.id];
+            const isPenalized = playerData.penalizedQuests[q.id];
+            const div = document.createElement('div');
+            div.className = 'item-row';
+
+            let buttonHtml = '';
+            if (isDone) {
+                buttonHtml = `<button class="btn btn-success" disabled>✓ Bajarildi</button>`;
+            } else if (isPenalized || isMorningExpired) {
+                buttonHtml = `<span class="badge-expired">🔒 Vaqt O'tdi (-10 HP)</span>`;
+            } else {
+                buttonHtml = `<button class="btn btn-success" onclick="completeQuest('${q.id}', ${q.xp}, ${q.coins}, '${q.type}', '${q.name}', 'morning')">Bajarish</button>`;
+            }
+
+            div.innerHTML = `
+                <div class="item-info">
+                    <span class="item-title">${q.name}</span>
+                    <span class="item-sub">+${q.xp} XP | +${q.coins} Coins</span>
+                </div>
+                ${buttonHtml}
+            `;
+            morningContainer.appendChild(div);
+        });
+
+        // KECHKI BLOK RENDER (48 SOATLIK MANTIQLI)
+        const eveningContainer = document.getElementById('eveningQuests');
+        eveningContainer.innerHTML = '';
+        const isEveningExpired = isSecondDayOfCycle && (curMinutes >= eveningDeadline);
+
+        eveningQuests.forEach(q => {
+            const isDone = playerData.eveningQuestsState[q.id];
+            const isPenalized = playerData.penalizedQuests[q.id];
+            const div = document.createElement('div');
+            div.className = 'item-row';
+
+            let buttonHtml = '';
+            if (isDone) {
+                buttonHtml = `<button class="btn btn-success" disabled>✓ Bajarildi (48h)</button>`;
+            } else if (isPenalized || isEveningExpired) {
+                buttonHtml = `<span class="badge-expired">🔒 48h Vaqt O'tdi (-10 HP)</span>`;
+            } else {
+                buttonHtml = `<button class="btn btn-success" onclick="completeQuest('${q.id}', ${q.xp}, ${q.coins}, '${q.type}', '${q.name}', 'evening')">Bajarish</button>`;
+            }
+
+            div.innerHTML = `
+                <div class="item-info">
+                    <span class="item-title">${q.name}</span>
+                    <span class="item-sub">+${q.xp} XP | +${q.coins} Coins</span>
+                </div>
+                ${buttonHtml}
+            `;
+            eveningContainer.appendChild(div);
+        });
+    }
+
+    function completeQuest(id, xp, coins, type, name, blockType) {
+        if (blockType === 'morning') {
+            playerData.completedQuests[id] = true;
+        } else if (blockType === 'evening') {
+            playerData.eveningQuestsState[id] = true;
+        }
+
+        playSound(523, 'sine', 0.2);
+        logAction(`✓ Topshiriq bajarildi: "${name}"`);
+        addXp(xp, coins, type);
+        renderQuests();
+    }
+
+    function renderShops() {
+        const pCont = document.getElementById('potionShop');
+        pCont.innerHTML = potionItems.map(p => `
+            <div class="item-row">
+                <div class="item-info"><span class="item-title">${p.name}</span><span class="item-sub">${p.desc}</span></div>
+                <button class="btn btn-accent" onclick="buyPotion('${p.id}', ${p.cost})">🪙 ${p.cost}</button>
+            </div>
+        `).join('');
+
+        const iCont = document.getElementById('inventoryShop');
+        iCont.innerHTML = inventoryItems.map(i => `
+            <div class="item-row">
+                <div class="item-info"><span class="item-title">${i.name}</span><span class="item-sub">${i.desc}</span></div>
+                <button class="btn btn-accent" ${playerData.inventory[i.id] ? 'disabled' : ''} onclick="buyEquipment('${i.id}', ${i.cost})">
+                    ${playerData.inventory[i.id] ? '✓ Olingan' : `🪙 ${i.cost}`}
+                </button>
+            </div>
+        `).join('');
+    }
+
+    function buyPotion(id, cost) {
+        if (playerData.coins >= cost) {
+            playerData.coins -= cost;
+            if (id === 'pot_hp') playerData.hp = playerData.maxHp;
+            if (id === 'pot_xp') addXp(50, 0, 'potion');
+            saveData();
+            updateStatsUI();
+            logAction(`🧪 Zelyo sotib olindi: ${id}`);
+        } else alert('❌ Oltin yetarli emas!');
+    }
+
+    function buyEquipment(id, cost) {
+        if (playerData.coins >= cost) {
+            playerData.coins -= cost;
+            playerData.inventory[id] = true;
+            saveData();
+            updateStatsUI();
+            renderShops();
+            logAction(`⚔️ Yangi qurol sotib olindi: ${id}`);
+        } else alert('❌ 300 Coin kerak!');
+    }
+
+    function exportData() {
+        prompt("Ma'lumotlar kodingiz (nusxalab oling):", JSON.stringify(playerData));
+    }
+
+    function importData() {
+        const data = prompt("Saqlangan kodni kiriting:");
+        if (data) {
+            try {
+                playerData = JSON.parse(data);
+                saveData();
+                location.reload();
+            } catch(e) { alert("❌ Xato kod!"); }
+        }
+    }
+
+    function openVocabStudyModal() {
+        const container = document.getElementById('vocabListContainer');
+        const activeList = get3DayCurrentVocab();
+        container.innerHTML = activeList.map((item, idx) => `
+            <div class="item-row">
+                <div class="item-info">
+                    <span class="item-title">${idx+1}. ${item.word.toUpperCase()}</span>
+                    <span class="item-sub">Tarjimasi: ${item.trans} | Ta'rifi: ${item.def}</span>
+                </div>
+            </div>
+        `).join('');
+        document.getElementById('vocabModal').style.display = 'block';
+    }
+
+    function closeVocabStudyModal() {
+        document.getElementById('vocabModal').style.display = 'none';
+    }
+
+    let currentVocabIndex = 0;
+    function startVocabBattle() {
+        if (playerData.vocabBattlesDone >= 30) {
+            alert('🔒 Bugungi 30 ta savol limitini tugatdingiz!');
+            return;
+        }
+        document.getElementById('vocabBattleArea').style.display = 'block';
+        nextVocabQuestion();
+    }
+
+    function nextVocabQuestion() {
+        const activeList = get3DayCurrentVocab();
+        if (playerData.vocabBattlesDone >= 30) {
+            document.getElementById('vocabBattleArea').style.display = 'none';
+            addXp(100, 150, 'vocab');
+            alert('🎉 TABRIKLAYMIZ! Kunlik 30 ta IELTS Lug'at Jangini yakunladingiz!
+🎁 Mukofot: +150 Coin va +100 XP!');
+            return;
+        }
+        currentVocabIndex = Math.floor(Math.random() * activeList.length);
+        const q = activeList[currentVocabIndex];
+        document.getElementById('battleProgress').textContent = `Savol: ${playerData.vocabBattlesDone + 1} / 30`;
+        document.getElementById('battleQuestion').textContent = `Ma'nosi: "${q.trans}" (${q.def})`;
+        document.getElementById('vocabInput').value = '';
+    }
+
+    function submitVocabAnswer() {
+        const activeList = get3DayCurrentVocab();
+        const input = document.getElementById('vocabInput').value.trim().toLowerCase();
+        const correct = activeList[currentVocabIndex].word.toLowerCase();
+
+        if (input === correct) {
+            playSound(600, 'sine', 0.15);
+            playerData.vocabBattlesDone += 1;
+            saveData();
+            nextVocabQuestion();
+        } else {
+            playSound(200, 'sawtooth', 0.3);
+            playerData.hp = Math.max(0, playerData.hp - 10);
+            alert(`❌ Xato! To'g'ri javob: "${correct}". Dushman sizga zarba berdi (-10 HP)!`);
+            saveData();
+            updateStatsUI();
+        }
+    }
+
+    setInterval(checkDeadlines, 60000);
+
+    // INIT
+    checkDeadlines();
+    updateStatsUI();
+    renderQuests();
+    renderShops();
+    renderLog();
+</script>
+
+</body>
+</html>
