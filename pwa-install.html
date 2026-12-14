@@ -1,0 +1,54 @@
+<!-- ===== 1) index.html ning <head> qismiga qo'ying ===== -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#6c4cf1">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Rilvora">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<!-- ===== 2) index.html ning </body> dan oldin qo'ying ===== -->
+<style>
+#rvpwa{position:fixed;right:14px;bottom:92px;z-index:45;display:none;align-items:center;gap:8px;border:0;border-radius:999px;padding:12px 16px;background:linear-gradient(135deg,#6c4cf1,#4e8cff);color:#fff;font:700 14px system-ui,Arial,sans-serif;box-shadow:0 10px 24px #6c4cf155;cursor:pointer}
+#rvpwa i{font-style:normal;font-size:18px}
+#rvpwa-x{position:fixed;right:6px;bottom:128px;z-index:46;display:none;border:0;border-radius:50%;width:22px;height:22px;background:#17153acc;color:#fff;font-size:12px;cursor:pointer}
+#rvpwa-m{position:fixed;inset:0;z-index:70;background:#120d3a99;display:none;align-items:flex-end;justify-content:center;padding:14px}
+#rvpwa-m>div{background:#fff;border-radius:24px;padding:20px;max-width:380px;width:100%;font:15px/1.5 system-ui,Arial,sans-serif;color:#17153a}
+#rvpwa-m b.s{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#6c4cf1;color:#fff;font-size:13px;margin-right:8px}
+#rvpwa-m button{margin-top:12px;width:100%;border:0;border-radius:14px;padding:12px;background:#6c4cf1;color:#fff;font:700 15px system-ui,Arial,sans-serif}
+</style>
+<button id="rvpwa" type="button"><i>📲</i> Ilovani o‘rnatish</button>
+<button id="rvpwa-x" type="button" aria-label="Yopish">✕</button>
+<div id="rvpwa-m"><div>
+  <h3 style="margin:0 0 10px">📲 Bosh ekranga qo‘shish</h3>
+  <p style="margin:6px 0"><b class="s">1</b>Safari pastidagi <b>Ulashish</b> tugmasini (⬆️) bosing</p>
+  <p style="margin:6px 0"><b class="s">2</b><b>«Bosh ekranga qo‘shish»</b> (Add to Home Screen) ni tanlang</p>
+  <p style="margin:6px 0"><b class="s">3</b>Yuqori o‘ngdagi <b>«Qo‘shish»</b> ni bosing</p>
+  <p style="margin:8px 0 0;font-size:13px;color:#6b6890">Eslatma: iPhone’da faqat Safari brauzeridan qo‘shish mumkin.</p>
+  <button type="button" id="rvpwa-ok">Tushundim</button>
+</div></div>
+<script>
+(function(){
+  if('serviceWorker' in navigator && /^https?:/.test(location.protocol)){
+    window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});
+  }
+  var btn=document.getElementById('rvpwa'),x=document.getElementById('rvpwa-x'),m=document.getElementById('rvpwa-m'),ok=document.getElementById('rvpwa-ok'),ev=null;
+  var standalone=function(){return (window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true};
+  var ios=/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  var hidden=function(){try{return Date.now()<+localStorage.rv_pwa_hide}catch(e){return false}};
+  var show=function(){if(standalone()||hidden())return;btn.style.display='flex';x.style.display='block'};
+  var hide=function(){btn.style.display='none';x.style.display='none'};
+  window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();ev=e;show()});
+  window.addEventListener('appinstalled',function(){ev=null;hide();try{localStorage.rv_pwa_hide=Date.now()+3650*864e5}catch(e){}});
+  if(ios&&!standalone())setTimeout(show,2500);
+  btn.addEventListener('click',function(){
+    if(ev){ev.prompt();ev.userChoice.then(function(){ev=null;hide()}).catch(function(){})}
+    else if(ios){m.style.display='flex'}
+    else{alert('Brauzer menyusidan (⋮) «Ilovani o‘rnatish» yoki «Bosh ekranga qo‘shish» ni tanlang.')}
+  });
+  ok.addEventListener('click',function(){m.style.display='none'});
+  m.addEventListener('click',function(e){if(e.target===m)m.style.display='none'});
+  x.addEventListener('click',function(){hide();try{localStorage.rv_pwa_hide=Date.now()+7*864e5}catch(e){}});
+})();
+</script>
